@@ -1,0 +1,6 @@
+streamlit>=1.50
+pandas>=2.0
+numpy>=1.26
+mlxtend>=0.23
+networkx>=3.0
+plotly>=5.20
