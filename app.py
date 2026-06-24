@@ -8,8 +8,7 @@ for a Category & Merchandising Manager deciding store layout, cross-sell
 bundles, combo pricing, and checkout recommendations.
 
 All analytical logic lives in pipeline.py; all chart-building lives in
-viz.py. This file is presentation only, which is what lets us guarantee the
-numbers here exactly match the companion Colab notebook.
+viz.py. This file is presentation only.
 """
 
 from __future__ import annotations
@@ -225,31 +224,32 @@ with st.sidebar:
     )
     st.markdown("---")
     st.markdown("**Mining thresholds**")
+    st.caption("Loosen these to surface more patterns (some riskier); tighten them to see only the strongest, best-supported ones.")
 
     min_support = st.slider(
         "Minimum support", min_value=0.0005, max_value=0.02, value=pl.DEFAULT_MIN_SUPPORT,
         step=0.0005, format="%.4f",
-        help="Minimum fraction of baskets an itemset must appear in to be considered 'frequent'.",
+        help="Minimum fraction of baskets a product or combination must appear in before it counts as 'frequent'.",
     )
     st.caption(f"≈ {int(np.ceil(min_support * len(BASKETS)))} of {len(BASKETS):,} baskets")
 
     min_confidence = st.slider(
         "Minimum confidence", min_value=0.0, max_value=0.5, value=pl.DEFAULT_MIN_CONFIDENCE, step=0.01,
-        help="Minimum P(consequent | antecedent) for a rule to be kept.",
+        help="Minimum share of baskets containing the first item that also contain the second.",
     )
     min_lift = st.slider(
         "Minimum lift", min_value=1.0, max_value=3.0, value=pl.DEFAULT_MIN_LIFT, step=0.05,
         help="Lift > 1 means the items co-occur more than chance would predict.",
     )
     algorithm = st.radio("Mining algorithm", ["apriori", "fpgrowth"], horizontal=True,
-                          help="Both are mathematically guaranteed to find identical frequent itemsets — this only changes runtime.")
+                          help="Both are mathematically guaranteed to find identical patterns — this only changes runtime.")
 
     st.markdown("---")
     onehot_key = f"{ONEHOT.shape}"
     itemsets, rules, anchor_scores = get_rules(onehot_key, min_support, min_confidence, min_lift, algorithm)
     st.markdown(
         f"<span style='color:#CFE0D4;font-family:IBM Plex Mono,monospace;font-size:0.82rem;'>"
-        f"{len(itemsets)} itemsets → {len(rules)} rules</span>",
+        f"{len(itemsets)} combinations found → {len(rules)} rules kept</span>",
         unsafe_allow_html=True,
     )
     st.caption("Adjust thresholds and every tab below recalculates live.")
@@ -281,6 +281,26 @@ with tab_overview:
         "shelf adjacencies, and checkout prompts that actually move basket size and margin mix."
     )
 
+    with st.expander("ℹ️ How to read the numbers in this dashboard", expanded=False):
+        st.markdown(
+            """
+A **rule** is simply a statement of the form *"if a basket has item A, it's likely to also have item B."* Every rule carries three numbers:
+
+**Support** — how often an item or combination shows up, as a share of all baskets.
+*"Bread appears in 11% of baskets."*
+
+**Confidence** — given the first item is in the basket, how often the second one is too.
+*"When bread is bought, beer is also bought 9% of the time."*
+
+**Lift** — whether that pairing happens *more* than coincidence would predict.
+- Lift **= 1** → no real relationship, the two items just happen to both be popular.
+- Lift **> 1** → a genuine pull between the two items — the higher, the stronger.
+- Lift **< 1** → the items are substitutes, or simply avoid each other.
+
+**Lift is the number to trust most** — it's what separates a real cross-sell opportunity from two popular items bumping into each other by chance.
+            """
+        )
+
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         kpi("Baskets reconstructed", f"{len(BASKETS):,}", f"from {len(DF):,} transaction lines")
@@ -296,7 +316,7 @@ with tab_overview:
     st.markdown("")
     left, right = st.columns([3, 2])
     with left:
-        st.markdown('<div class="section-eyebrow">Q2 — genuine affinities</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-eyebrow">genuine affinities</div>', unsafe_allow_html=True)
         st.markdown("#### Top rules by lift")
         if rules.empty:
             st.info("No rules at the current thresholds — loosen support or confidence in the sidebar.")
@@ -308,7 +328,7 @@ with tab_overview:
         st.plotly_chart(vz.fig_margin_tier_donut(MARGIN_LOOKUP), width='stretch')
         st.caption("Illustrative tiers — see **Robustness & Notes** for the methodology caveat.")
 
-    st.markdown('<div class="section-eyebrow">all mined rules</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-eyebrow">all discovered rules</div>', unsafe_allow_html=True)
     st.markdown("#### Support vs. confidence, sized by lift")
     st.plotly_chart(vz.fig_rules_scatter(rules), width='stretch')
 
@@ -412,7 +432,7 @@ with tab_bundle:
         st.info("Select at least 2 items above to evaluate them as a bundle.")
 
     st.markdown("---")
-    st.markdown('<div class="section-eyebrow">Q1 — raw co-occurrence</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-eyebrow">raw co-occurrence</div>', unsafe_allow_html=True)
     st.markdown("#### Top pairs & triples by support")
     c1, c2 = st.columns(2)
     with c1:
@@ -431,7 +451,7 @@ with tab_bundle:
             st.dataframe(triples[["Items", "support"]].rename(columns={"support": "Support"}),
                          width='stretch', hide_index=True)
 
-    st.markdown('<div class="section-eyebrow">Q4 — surprises</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-eyebrow">surprises</div>', unsafe_allow_html=True)
     st.markdown("#### Non-obvious affinities")
     st.caption("Rules that don't involve any of the top-10 best-selling items — patterns a merchandiser scanning the planogram by eye would likely miss.")
     non_obv_lift = st.slider("Minimum lift for 'non-obvious' filter", 1.0, 2.5, 1.3, 0.05, key="nonobv_lift")
@@ -518,7 +538,7 @@ with tab_anchor:
 with tab_segment:
     st.markdown("### Does the bundle strategy change by trip type, day, or margin?")
 
-    st.markdown('<div class="section-eyebrow">Q6 — basket size</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-eyebrow">basket size</div>', unsafe_allow_html=True)
     st.markdown("#### Small top-up baskets vs. large stock-up baskets")
     segs_size, r_small, r_large = get_segment_rules("basket_size")
     c1, c2, c3 = st.columns(3)
@@ -535,7 +555,7 @@ with tab_segment:
             "actionable cross-sell signal lives in 3+-item stock-up trips. Target bundle promos there.")
 
     st.markdown("---")
-    st.markdown('<div class="section-eyebrow">Q7 — time of purchase</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-eyebrow">time of purchase</div>', unsafe_allow_html=True)
     st.markdown("#### Weekday vs. weekend")
     segs_day, r_wd, r_we = get_segment_rules("daytype")
     c1, c2 = st.columns(2)
@@ -549,7 +569,7 @@ with tab_segment:
             "despite fewer baskets overall — consistent with a 'weekend stock-up' pattern. Time bundle promotions accordingly.")
 
     st.markdown("---")
-    st.markdown('<div class="section-eyebrow">Q8 — margin mix</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-eyebrow">margin mix</div>', unsafe_allow_html=True)
     st.markdown("#### Low-margin anchors pulling higher-margin attachments")
     st.caption(
         "⚠️ The dataset has no real price/cost field. Margin tiers below are an **illustrative**, "
@@ -620,16 +640,15 @@ with tab_robust:
     st.markdown("#### Methodology notes & limitations")
     st.markdown(
         """
-- **No price/margin field.** Q8's margin tiers are an illustrative, keyword-based heuristic standing in for the retailer's real cost data. Any production use must replace this lookup with actual P&L figures.
+- **No price/margin field.** The margin tiers used in this dashboard are an illustrative, keyword-based heuristic standing in for the retailer's real cost data. Any production use must replace this lookup with actual P&L figures.
 - **Small absolute baskets per rule.** Some "top" rules are built on as few as ~15–25 baskets out of ~15,000. The bootstrap check above exists specifically to catch over-confident point estimates.
 - **22-month window.** The dataset spans Jan-2014 to Oct-2015 only — quarterly seasonality read-outs should be treated as a weak signal, not a confirmed seasonal pattern.
-- **Basket key assumption.** Baskets are reconstructed from `Member_number + Date`; a member shopping twice on the same calendar day would be (incorrectly) merged into one basket. We found no strong evidence this is common here, but it's a structural assumption worth stating plainly.
-- **Apriori vs. FP-Growth.** Both are mathematically guaranteed to find identical frequent itemsets for the same support threshold — the sidebar toggle only changes runtime, confirmed in the companion notebook.
-- **A rejected approach, kept for transparency:** a shrinkage-toward-the-mean adjustment to lift estimates was tested and rejected because it suppressed real signal along with noise — documented rather than silently dropped.
+- **Basket key assumption.** Baskets are reconstructed from `Member_number + Date`; a member shopping twice on the same calendar day would be (incorrectly) merged into one basket. There's no strong evidence this is common here, but it's a structural assumption worth stating plainly.
+- **Apriori vs. FP-Growth.** Both are mathematically guaranteed to find identical frequent itemsets for the same support threshold — the sidebar toggle only changes runtime, never which rules are found.
+- **A rejected approach, kept for transparency:** a shrinkage-toward-the-mean adjustment to lift estimates was tested and rejected because it suppressed real signal along with noise — documented here rather than silently dropped.
         """
     )
     st.caption(
-        "This dashboard and the companion Colab notebook share the exact same `pipeline.py` mining "
-        "logic (the notebook embeds an identical copy for portability) — every number here is "
-        "reproducible end to end from `Groceries_dataset.csv`."
+        "Every number in this dashboard is computed live from `Groceries_dataset.csv` using the "
+        "Apriori/FP-Growth pipeline described above — nothing here is pre-computed or hardcoded."
     )

@@ -122,7 +122,7 @@ def fig_rules_scatter(rules: pd.DataFrame) -> go.Figure:
     )
     fig.update_traces(marker=dict(line=dict(width=0.5, color=INK)))
     fig.update_layout(coloraxis_colorbar=dict(title="Lift"))
-    return _style(fig, "All mined rules — support vs. confidence, sized & colored by lift", height=460)
+    return _style(fig, "Every discovered pairing — support vs. confidence, sized & colored by lift", height=460)
 
 
 def fig_top_rules_bar(rules: pd.DataFrame, top_n: int = 15, metric: str = "lift") -> go.Figure:
@@ -179,9 +179,9 @@ def fig_support_sensitivity(curve: pd.DataFrame) -> go.Figure:
                               mode="lines+markers", line=dict(color=PRIMARY, width=3)))
     fig.add_trace(go.Scatter(x=curve["min_support"], y=curve["n_triples_plus"], name="Triples+",
                               mode="lines+markers", line=dict(color=ACCENT, width=3)))
-    fig.update_layout(xaxis_title="Minimum support threshold", yaxis_title="Number of itemsets",
+    fig.update_layout(xaxis_title="Minimum support threshold", yaxis_title="Number of combinations found",
                        legend=dict(orientation="h", y=1.1))
-    return _style(fig, "Coverage vs. specificity: itemsets surviving each support threshold", height=420)
+    return _style(fig, "Coverage vs. specificity: how many product combinations survive at each threshold", height=420)
 
 
 def fig_bootstrap_ci(boot: pd.DataFrame) -> go.Figure:

@@ -164,14 +164,14 @@ def mine_rules_end_to_end(
 # --------------------------------------------------------------------------
 #
 # IMPORTANT METHODOLOGY NOTE (kept identical in the notebook for transparency):
-# The Groceries dataset contains NO price, cost, or margin field. Q8 in the
-# project plan ("which low-margin anchors pull high-margin attachments?")
-# cannot be answered with real numbers from this dataset. Rather than skip
-# the question or fabricate fake precision, we tag every item with an
+# The Groceries dataset contains NO price, cost, or margin field, so the
+# question "which low-margin anchors pull high-margin attachments?" cannot
+# be answered with real numbers from this dataset. Rather than skip the
+# question or fabricate fake precision, every item is tagged with an
 # ILLUSTRATIVE margin tier using general, publicly-known grocery-retail
 # economics (fresh/commodity staples run thin margins to drive footfall;
 # alcohol, health & beauty, and specialty/organic lines carry materially
-# higher margins). This is explicitly a stand-in for the retailer's own
+# higher margins). This is explicitly a stand-in for a retailer's own
 # cost data, which would replace this lookup table in a real deployment.
 
 _MARGIN_KEYWORDS_HIGH = [
